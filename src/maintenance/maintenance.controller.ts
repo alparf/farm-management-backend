@@ -4,9 +4,6 @@ import { MaintenanceService } from './maintenance.service';
 import { CreateMaintenanceDto } from './dto/create-maintenance.dto';
 import { UpdateMaintenanceDto } from './dto/update-maintenance.dto';
 
-// Определяем тип локально или импортируем
-type MaintenanceType = 'Плановое ТО' | 'Внеплановый ремонт';
-
 @Controller('maintenance')
 export class MaintenanceController {
   constructor(private readonly maintenanceService: MaintenanceService) {}
@@ -29,12 +26,6 @@ export class MaintenanceController {
   @Get('vehicle/:vehicleId')
   findByVehicle(@Param('vehicleId', ParseIntPipe) vehicleId: number) {
     return this.maintenanceService.findByVehicle(vehicleId);
-  }
-
-  @Get('type/:type')
-  findByType(@Param('type') type: string) {
-    // Исправлено: передаем строку как есть, сервис сам приведет к нужному типу
-    return this.maintenanceService.findByType(type);
   }
 
   @Get(':id')

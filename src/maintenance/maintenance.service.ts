@@ -2,7 +2,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { MaintenanceRecord, MaintenanceType } from './entities/maintenance-record.entity';
+import { MaintenanceRecord } from './entities/maintenance-record.entity';
 import { CreateMaintenanceDto } from './dto/create-maintenance.dto';
 import { UpdateMaintenanceDto } from './dto/update-maintenance.dto';
 
@@ -16,65 +16,81 @@ export class MaintenanceService {
   async findAll(): Promise<MaintenanceRecord[]> {
     return this.maintenanceRepository.find({
       relations: ['vehicle'],
-      order: { date: 'DESC' }
+      order: { date: 'DESC' },
     });
   }
 
   async findOne(id: number): Promise<MaintenanceRecord> {
     const record = await this.maintenanceRepository.findOne({
       where: { id },
-      relations: ['vehicle']
+      relations: ['vehicle'],
     });
-    
+
     if (!record) {
       throw new NotFoundException(`Maintenance record with ID ${id} not found`);
     }
-    
+
     return record;
   }
 
   async create(createMaintenanceDto: CreateMaintenanceDto): Promise<MaintenanceRecord> {
-    // Преобразуем строку даты в объект Date
     const recordData = {
       vehicleId: createMaintenanceDto.vehicleId,
       vehicleName: createMaintenanceDto.vehicleName,
-      type: createMaintenanceDto.type as MaintenanceType,
       date: new Date(createMaintenanceDto.date),
-      hours: createMaintenanceDto.hours,
+      actualDate: createMaintenanceDto.actualDate
+        ? new Date(createMaintenanceDto.actualDate)
+        : null,
+      hours: createMaintenanceDto.hours ?? null,
       description: createMaintenanceDto.description,
-      notes: createMaintenanceDto.notes,
+      notes: createMaintenanceDto.notes ?? null,
+      completed: createMaintenanceDto.completed ?? false,
     };
-    
+
     const record = this.maintenanceRepository.create(recordData);
     return await this.maintenanceRepository.save(record);
   }
 
-  async update(id: number, updateMaintenanceDto: UpdateMaintenanceDto): Promise<MaintenanceRecord> {
+  async update(
+    id: number,
+    updateMaintenanceDto: UpdateMaintenanceDto,
+  ): Promise<MaintenanceRecord> {
     const record = await this.findOne(id);
-    
-    // Обновляем только переданные поля, преобразуя дату если нужно
-    if (updateMaintenanceDto.date) {
+
+    if (updateMaintenanceDto.date !== undefined) {
       record.date = new Date(updateMaintenanceDto.date);
     }
+
+    if (updateMaintenanceDto.actualDate !== undefined) {
+      record.actualDate = updateMaintenanceDto.actualDate
+        ? new Date(updateMaintenanceDto.actualDate)
+        : null;
+    }
+
     if (updateMaintenanceDto.vehicleId !== undefined) {
       record.vehicleId = updateMaintenanceDto.vehicleId;
     }
+
     if (updateMaintenanceDto.vehicleName !== undefined) {
       record.vehicleName = updateMaintenanceDto.vehicleName;
     }
-    if (updateMaintenanceDto.type !== undefined) {
-      record.type = updateMaintenanceDto.type as MaintenanceType;
-    }
+
     if (updateMaintenanceDto.hours !== undefined) {
-      record.hours = updateMaintenanceDto.hours;
+      record.hours = updateMaintenanceDto.hours ?? null;
     }
+
     if (updateMaintenanceDto.description !== undefined) {
       record.description = updateMaintenanceDto.description;
     }
+
     if (updateMaintenanceDto.notes !== undefined) {
-      record.notes = updateMaintenanceDto.notes;
+      record.notes = updateMaintenanceDto.notes ?? null;
     }
-    
+
+    if (updateMaintenanceDto.completed !== undefined) {
+      record.completed = updateMaintenanceDto.completed;
+    }
+
     return await this.maintenanceRepository.save(record);
   }
 
@@ -89,47 +105,38 @@ export class MaintenanceService {
     return this.maintenanceRepository.find({
       where: { vehicleId },
       relations: ['vehicle'],
-      order: { date: 'DESC' }
+      order: { date: 'DESC' },
     });
   }
 
-  async findByType(type: string): Promise<MaintenanceRecord[]> {
-    return this.maintenanceRepository.find({
-      where: { type: type as MaintenanceType },
-      relations: ['vehicle'],
-      order: { date: 'DESC' }
-    });
-  }
-
+  /**
+   * Статистика по статусу: выполненные / невыполненные
+   */
   async getMaintenanceStats(): Promise<{
     totalRecords: number;
-    byType: Record<string, number>;
+    completed: number;
+    pending: number;
     recentMaintenance: MaintenanceRecord[];
   }> {
     const totalRecords = await this.maintenanceRepository.count();
-    
-    const byTypeRaw = await this.maintenanceRepository
-      .createQueryBuilder('maintenance')
-      .select('maintenance.type', 'type')
-      .addSelect('COUNT(*)', 'count')
-      .groupBy('maintenance.type')
-      .getRawMany();
 
-    const byType: Record<string, number> = {};
-    byTypeRaw.forEach(item => {
-      byType[item.type] = parseInt(item.count);
+    const completed = await this.maintenanceRepository.count({
+      where: { completed: true },
     });
+
+    const pending = totalRecords - completed;
 
     const recentMaintenance = await this.maintenanceRepository.find({
       relations: ['vehicle'],
       order: { date: 'DESC' },
-      take: 10
+      take: 10,
     });
 
     return {
       totalRecords,
-      byType,
-      recentMaintenance
+      completed,
+      pending,
+      recentMaintenance,
     };
   }
 }

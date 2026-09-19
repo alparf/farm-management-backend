@@ -1,7 +1,5 @@
 // src/maintenance/dto/create-maintenance.dto.ts
-import { IsString, IsNumber, IsOptional, IsDateString, IsInt, IsNotEmpty } from 'class-validator';
-
-export type MaintenanceType = 'Плановое ТО' | 'Внеплановый ремонт';
+import { IsString, IsNumber, IsOptional, IsDateString, IsInt, IsNotEmpty, IsBoolean } from 'class-validator';
 
 export class CreateMaintenanceDto {
   @IsInt()
@@ -12,13 +10,13 @@ export class CreateMaintenanceDto {
   @IsNotEmpty()
   vehicleName: string;
 
-  @IsString()
-  @IsNotEmpty()
-  type: MaintenanceType;
-
   @IsDateString()
   @IsNotEmpty()
   date: string;
+
+  @IsDateString()
+  @IsOptional()
+  actualDate?: string;
 
   @IsNumber()
   @IsOptional()
@@ -31,4 +29,8 @@ export class CreateMaintenanceDto {
   @IsString()
   @IsOptional()
   notes?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  completed?: boolean;
 }
