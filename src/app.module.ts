@@ -5,7 +5,6 @@ import { TreatmentsModule } from './treatments/treatments.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
-import { AnalyticsModule } from './analytics/analytics.module';
 import { EquipmentModule } from './equipment/equipment.module';
 import { ClientsModule } from './clients/clients.module';
 import { ProductsModule } from './products/products.module';
@@ -31,7 +30,6 @@ import { ShipmentsModule } from './shipments/shipments.module';
     InventoryModule,
     VehiclesModule,
     MaintenanceModule,
-    AnalyticsModule,
     EquipmentModule,
     ClientsModule,
     ProductsModule,
