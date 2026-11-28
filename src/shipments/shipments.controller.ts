@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, Query } from '@nestjs/common';
 import { ShipmentsService } from './shipments.service';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
 import { UpdateShipmentDto } from './dto/update-shipment.dto';
@@ -13,8 +13,16 @@ export class ShipmentsController {
   }
 
   @Get()
-  findAll() {
-    return this.shipmentsService.findAll();
+  findAll(
+    @Query('year') year?: string,
+    @Query('month') month?: string,
+  ) {
+    const parsedYear = year ? parseInt(year, 10) : undefined;
+    const parsedMonth = month ? parseInt(month, 10) : undefined;
+    return this.shipmentsService.findAll(
+      parsedYear !== undefined && !isNaN(parsedYear) ? parsedYear : undefined,
+      parsedMonth !== undefined && !isNaN(parsedMonth) ? parsedMonth : undefined,
+    );
   }
 
   @Get(':id')

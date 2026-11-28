@@ -1,5 +1,14 @@
-// src/treatments/treatments.controller.ts
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  Query,
+} from '@nestjs/common';
 import { TreatmentsService } from './treatments.service';
 import { CreateTreatmentDto } from './dto/create-treatment.dto';
 import { UpdateTreatmentDto } from './dto/update-treatment.dto';
@@ -14,8 +23,11 @@ export class TreatmentsController {
   }
 
   @Get()
-  findAll() {
-    return this.treatmentsService.findAll();
+  findAll(@Query('year') year?: string) {
+    const parsed = year ? parseInt(year, 10) : undefined;
+    return this.treatmentsService.findAll(
+      parsed !== undefined && !isNaN(parsed) ? parsed : undefined,
+    );
   }
 
   @Get(':id')
@@ -32,22 +44,22 @@ export class TreatmentsController {
   }
 
   @Patch(':id/complete')
-  markAsCompleted(@Param('id', ParseIntPipe) id: number) {
+  complete(@Param('id', ParseIntPipe) id: number) {
     return this.treatmentsService.markAsCompleted(id);
   }
 
   @Patch(':id/uncomplete')
-  unmarkAsCompleted(@Param('id', ParseIntPipe) id: number) {
+  uncomplete(@Param('id', ParseIntPipe) id: number) {
     return this.treatmentsService.unmarkAsCompleted(id);
-  }
-
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.treatmentsService.remove(id);
   }
 
   @Get(':id/compatibility')
   checkCompatibility(@Param('id', ParseIntPipe) id: number) {
     return this.treatmentsService.checkCompatibility(id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.treatmentsService.remove(id);
   }
 }

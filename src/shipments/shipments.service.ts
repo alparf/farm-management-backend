@@ -14,12 +14,27 @@ export class ShipmentsService {
     @InjectRepository(ShipmentItem)
     private shipmentItemsRepository: Repository<ShipmentItem>,
   ) {}
-  
-  async findAll(): Promise<Shipment[]> {
-    return this.shipmentsRepository.find({
-      relations: ['client', 'items', 'items.product'],
-      order: { date: 'DESC' },
-    });
+
+  async findAll(year?: number, month?: number): Promise<Shipment[]> {
+    const qb = this.shipmentsRepository
+      .createQueryBuilder('shipment')
+      .leftJoinAndSelect('shipment.client', 'client')
+      .leftJoinAndSelect('shipment.items', 'items')
+      .leftJoinAndSelect('items.product', 'product')
+      .orderBy('shipment.date', 'DESC');
+
+    if (year !== undefined && month !== undefined) {
+      const start = `${year}-${String(month).padStart(2, '0')}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const end = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      qb.where('shipment.date BETWEEN :start AND :end', { start, end });
+    } else if (year !== undefined) {
+      const start = `${year}-01-01`;
+      const end = `${year}-12-31`;
+      qb.where('shipment.date BETWEEN :start AND :end', { start, end });
+    }
+
+    return qb.getMany();
   }
 
   async findOne(id: number): Promise<Shipment> {
@@ -69,10 +84,8 @@ export class ShipmentsService {
       await this.shipmentsRepository.save(shipment);
 
       if (updateShipmentDto.items) {
-        // Удаляем старые
         await this.shipmentItemsRepository.delete({ shipmentId: id });
 
-        // Создаём новые
         const newItems = updateShipmentDto.items.map(itemDto =>
           this.shipmentItemsRepository.create({
             ...itemDto,
