@@ -20,6 +20,7 @@ export interface SummaryExpiredEquipment {
   type: string;
   verificationDate: Date;
   daysOverdue: number;
+  notes: string | null;
 }
 
 export interface SummaryPendingMaintenance {
@@ -80,18 +81,19 @@ export class SummaryService {
       .orderBy('equipment.verificationDate', 'ASC')
       .getMany();
 
-    const expiredEquipment: SummaryExpiredEquipment[] = expiredEquipmentRaw.map(e => {
-      const vDate = new Date(e.verificationDate);
-      const diffMs = today.getTime() - vDate.getTime();
-      const daysOverdue = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      return {
-        id: e.id,
-        name: e.name,
-        type: e.type,
-        verificationDate: e.verificationDate,
-        daysOverdue,
-      };
-    });
+   const expiredEquipment: SummaryExpiredEquipment[] = expiredEquipmentRaw.map(e => {
+    const vDate = new Date(e.verificationDate);
+    const diffMs = today.getTime() - vDate.getTime();
+    const daysOverdue = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    return {
+      id: e.id,
+      name: e.name,
+      type: e.type,
+      verificationDate: e.verificationDate,
+      daysOverdue,
+      notes: e.notes ?? null,
+    };
+  });
 
     // 3. Невыполненные записи обслуживания техники
     const pendingMaintenanceRaw = await this.maintenanceRepository
